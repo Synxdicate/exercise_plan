@@ -88,7 +88,7 @@ export function RunHistory({ runs, onOpen, onRate }: { runs: Run[]; onOpen: (id:
             <span className="text-sm font-bold">{monthLabel(ym)}</span>
             <span className="text-xs tabular-nums text-muted">{list.length} {tr('ครั้ง', 'runs')} · {runsOnly(list).reduce((a, r) => a + r.km, 0).toFixed(1)} {tr('กม.', 'km')}</span>
           </div>
-          <ul className="space-y-3">
+          <ul className="stagger space-y-3">
             {list.map(r => {
               const big = (r.route?.length ?? 0) >= 10
               return (

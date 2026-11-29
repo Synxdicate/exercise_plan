@@ -322,7 +322,7 @@ export function Runs() {
           <div className="text-4xl font-extrabold tabular-nums">{kmThisWeek.toFixed(1)}<span className="ml-1 text-xl font-semibold">{target ? `/ ${target} ${tr('กม.', 'km')}` : tr('กม.', 'km')}</span></div>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-white/15">
-          <div className="h-full rounded-full bg-hero-run" style={{ width: `${target ? Math.min(100, (kmThisWeek / target) * 100) : 0}%` }} />
+          <div className="bar-grow h-full rounded-full bg-hero-run" style={{ width: `${target ? Math.min(100, (kmThisWeek / target) * 100) : 0}%` }} />
         </div>
         {todayRun && kmToday > 0 && (
           <div className="flex items-center gap-2 rounded-2xl bg-white/[.07] p-3 text-sm font-bold">

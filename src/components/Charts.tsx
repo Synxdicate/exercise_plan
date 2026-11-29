@@ -123,8 +123,8 @@ export function FitnessChart({ days }: { days: LoadDay[] }) {
           return <rect key={d.date} x={x(i) - Math.max(1, bw * 0.35)} width={Math.max(2, bw * 0.7)} y={d.form >= 0 ? fy0 - hgt : fy0} height={Math.max(0.5, hgt)}
             className={cx(d.form >= 0 ? 'fill-good' : 'fill-warn', hover === i ? 'opacity-100' : 'opacity-60')} />
         })}
-        <path d={line('fatigue')} fill="none" className="stroke-accent" strokeWidth={2} strokeLinejoin="round" />
-        <path d={line('fitness')} fill="none" className="stroke-run" strokeWidth={2.5} strokeLinejoin="round" />
+        <path d={line('fatigue')} pathLength={1} fill="none" className="line-draw stroke-accent" strokeWidth={2} strokeLinejoin="round" />
+        <path d={line('fitness')} pathLength={1} fill="none" className="line-draw stroke-run" strokeWidth={2.5} strokeLinejoin="round" />
         {[0, Math.floor(days.length / 2), days.length - 1].map(i => (
           <text key={i} x={x(i)} y={H - 4} textAnchor={i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle'} className="fill-muted text-[10px]">{shortDate(days[i].date)}</text>
         ))}

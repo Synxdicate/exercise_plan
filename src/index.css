@@ -166,6 +166,11 @@
 
 /* เส้นทางวิ่งค่อย ๆ ลาก (ต้องมี pathLength="1" บน path) */
 .route-draw { stroke-dasharray: 1; animation: route-draw 1.4s cubic-bezier(.4,0,.2,1) both; }
+/* เส้นกราฟลากจากซ้ายไปขวา (ต้องมี pathLength="1") พื้นที่ใต้กราฟจางเข้าตามมา */
+.line-draw { stroke-dasharray: 1; animation: route-draw 1s cubic-bezier(.4,0,.2,1) .1s both; }
+.area-in { animation: fade-in .6s ease-out .5s both; }
+/* แถบความคืบหน้ายืดออกจากซ้าย */
+.bar-grow { transform-origin: left; animation: reveal .8s cubic-bezier(.2,.8,.2,1) .1s both; }
 @keyframes route-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* เปลี่ยนธีมแบบนุ่ม ๆ */

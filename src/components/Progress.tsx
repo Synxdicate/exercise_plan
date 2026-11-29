@@ -120,7 +120,7 @@ function TrendChart({ points, unit }: { points: { label: string; value: number }
     <div>
       <div className="mb-1 h-5 text-right text-sm tabular-nums">{hover !== null ? `${points[hover].label}: ${points[hover].value.toFixed(1)} ${unit}` : ''}</div>
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={tr('กราฟน้ำหนักรายสัปดาห์', 'Weekly weight chart')}>
-        <path d={d} fill="none" className="stroke-accent" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={d} pathLength={1} fill="none" className="line-draw stroke-accent" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {points.map((p, i) => (
           <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onClick={() => setHover(i)}>
             <rect x={x(i) - 12} y={0} width={24} height={H} fill="transparent" />

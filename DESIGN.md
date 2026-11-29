@@ -82,7 +82,7 @@ Rules:
 
 ## Motion
 
-- Short fades/slides (`animate-fade-up`, `animate-sheet-up`), press-scale on buttons, `stagger` on every tab's cards (on `<main>`), ring fill + count-up numbers on home, `animate-nav-pop` when a tab is selected, `skeleton` shimmer for loading placeholders (no pulsing). Everything off under `prefers-reduced-motion`.
+- Short fades/slides (`animate-fade-up`, `animate-sheet-up`), press-scale on buttons, `stagger` on every tab's cards (on `<main>`), ring fill + count-up numbers on home, `animate-nav-pop` when a tab is selected, `skeleton` shimmer for loading placeholders (no pulsing), the `Segmented` pill slides to the selected option, progress bars grow (`.bar-grow`), chart lines draw in (`.line-draw` with `pathLength=1`, area `.area-in`), numeric `Stat` values count up, exercise and run lists use `stagger`. Everything off under `prefers-reduced-motion`.
 
 ## Iconography & imagery
 

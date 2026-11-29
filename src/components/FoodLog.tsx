@@ -7,6 +7,7 @@ import { addDays, today } from '../lib/date'
 import { Card } from './ui'
 import { NumberInput, TextInput } from './Form'
 import { useT } from '../lib/i18n'
+import { useCountUp } from '../lib/useCountUp'
 
 type Item = { id: string; name: string; protein: number; kcal: number }
 type MealSet = { id: string; name: string; items: Omit<Item, 'id'>[] }
@@ -174,12 +175,13 @@ export function FoodLog({ proteinTarget, kcalTarget, fat, carbs, note }: { prote
 function Bar({ label, value, max, unit, tone }: { label: string; value: number; max: number; unit: string; tone: string }) {
   const tr = useT()
   const pct = Math.min(100, (value / max) * 100)
+  const shown = useCountUp(value)
   return (
     <div>
       <div className="flex items-baseline justify-between text-xs"><span>{label}</span><span className="opacity-80">{tr('เป้า', 'Goal')} {max}</span></div>
-      <div className="text-2xl font-extrabold tabular-nums">{Math.round(value)}<span className="ml-1 text-xs font-normal">{unit}</span></div>
+      <div className="text-2xl font-extrabold tabular-nums">{Math.round(shown)}<span className="ml-1 text-xs font-normal">{unit}</span></div>
       <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/15">
-        <div className={`h-full rounded-full transition-[width] duration-500 ${tone}`} style={{ width: `${pct}%` }} />
+        <div className={`bar-grow h-full rounded-full transition-[width] duration-500 ${tone}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   )

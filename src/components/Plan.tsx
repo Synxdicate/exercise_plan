@@ -372,7 +372,7 @@ function DayDetail({ day, isToday, done, hint, setDone, onStart, onLocation, slo
       {day.type === 'strength' && (
         <>
           <DayMuscles day={day} />
-          <ul className="mt-2 divide-y divide-line">
+          <ul className="stagger mt-2 divide-y divide-line">
             {day.exercises.map((e, i) => {
               const head = e.block && e.block !== day.exercises[i - 1]?.block ? BLOCK[e.block] : null
               return (

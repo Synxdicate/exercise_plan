@@ -6,6 +6,7 @@ import { cx } from '../lib/cx'
 import { CARD, GroupCtx, useInGroup } from '../lib/cardGroup'
 import { trNow } from '../lib/i18n'
 import { useBackClose } from '../lib/back'
+import { useCountUp } from '../lib/useCountUp'
 
 /** รวมการ์ดรองหลายใบเป็นการ์ดเดียวคั่นด้วยเส้น (ลดจำนวนก้อนบนจอ) การ์ดลูกที่ไม่แสดงอะไร (null) หายไปเอง ไม่มีลูกเลยก็ซ่อนทั้งกลุ่ม */
 export function CardGroup({ children }: { children: ReactNode }) {
@@ -56,11 +57,18 @@ export function Button({ variant = 'primary', size = 'md', className, ...rest }:
   )
 }
 
+/** ตัวเลขนับขึ้นตอนแสดงครั้งแรก ทศนิยมเท่าค่าจริง */
+function CountUp({ value }: { value: number }) {
+  const v = useCountUp(value)
+  const dp = String(value).split('.')[1]?.length ?? 0
+  return <>{v.toFixed(Math.min(dp, 2))}</>
+}
+
 export function Stat({ label, value, sub, accent }: { label: string; value: ReactNode; sub?: ReactNode; accent?: boolean }) {
   return (
     <div className="rounded-xl bg-raised px-3 py-2">
       <div className="text-xs text-muted">{label}</div>
-      <div className={cx('text-lg font-bold leading-tight tabular-nums', accent && 'text-accent')}>{value}</div>
+      <div className={cx('text-lg font-bold leading-tight tabular-nums', accent && 'text-accent')}>{typeof value === 'number' ? <CountUp value={value} /> : value}</div>
       {sub && <div className="text-xs leading-tight text-muted">{sub}</div>}
     </div>
   )
@@ -78,14 +86,18 @@ export function Badge({ children, tone = 'accent' }: { children: ReactNode; tone
 
 /** busy = เนื้อหาของตัวเลือกที่เพิ่งแตะยัง render ตามมาอยู่ (useDeferredValue) */
 export function Segmented<T extends string>({ value, options, onChange, busy }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; busy?: boolean }) {
+  const idx = options.findIndex(o => o.value === value)
   return (
-    <div data-segmented aria-busy={busy || undefined} className="flex rounded-full bg-raised p-1 ring-1 ring-line">
+    <div data-segmented aria-busy={busy || undefined} className="relative flex rounded-full bg-raised p-1 ring-1 ring-line">
+      {/* แผ่นที่เลือกเลื่อนไปหาตัวเลือกใหม่ (ปุ่มกว้างเท่ากันทุกปุ่ม) */}
+      {idx >= 0 && <span aria-hidden className="absolute inset-y-1 rounded-full bg-card shadow-sm transition-[left] duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
+        style={{ width: `calc((100% - 8px) / ${options.length})`, left: `calc(4px + (100% - 8px) * ${idx} / ${options.length})` }} />}
       {options.map(o => (
         <button key={o.value} onClick={() => onChange(o.value)} aria-pressed={value === o.value}
-          className={cx('flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full py-2 text-sm font-semibold transition',
+          className={cx('relative flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full py-2 text-sm font-semibold transition',
             // 4 ตัวเลือกขึ้นไปบนจอแคบ: ลดขอบและซ่อนไอคอน ไม่ให้ข้อความตัดบรรทัดจนเมนูสูงไม่เท่ากัน
             options.length >= 4 ? 'px-1.5 max-[399px]:[&>svg]:hidden' : 'px-3',
-            value === o.value ? 'bg-card text-accent shadow-sm' : 'text-muted')}>
+            value === o.value ? 'text-accent' : 'text-muted')}>
           {o.label}
         </button>
       ))}
@@ -97,7 +109,7 @@ export function Meter({ value, max, tone = 'accent' }: { value: number; max: num
   const bg = { accent: 'bg-accent-fill', good: 'bg-good-fill', run: 'bg-run-fill' }[tone]
   return (
     <div className="h-2 overflow-hidden rounded-full bg-body">
-      <div className={cx('h-full rounded-full transition-all', bg)} style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
+      <div className={cx('bar-grow h-full rounded-full transition-all', bg)} style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
     </div>
   )
 }
