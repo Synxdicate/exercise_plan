@@ -103,7 +103,7 @@ function PlanBody() {
   const doneCount = trainingIdx.filter(isDone).length
   // ไต่ระยะหลังเริ่มกลางโปรแกรม: โน้ตของตาราง (เช่น "เริ่มวิ่ง 4 วัน") อาจไม่ตรงกับแผนที่ปรับแล้ว
   const note = days.some(d => d.note?.includes(RAMP_NOTE) || d.note === RAMP_STRIDES_NOTE) ? RAMP_NOTE
-    : days.some(d => d.note?.includes(ACTUAL_NOTE)) ? ACTUAL_NOTE : weekNote(p.program, week)
+    : days.some(d => d.note?.includes(ACTUAL_NOTE)) ? ACTUAL_NOTE : weekNote(p.program, week, p.tier)
   const day = days[shownSel]
   // ทำแผนของวันอื่นวันนี้ (สลับกับวันนี้) เฉพาะสัปดาห์นี้ ทั้งสองวันยังไม่ได้ทำ และไม่ใช่วันแข่ง
   const tIdx = todayIdx()
@@ -151,7 +151,7 @@ function PlanBody() {
           </button>
         ))}
         {Array.from({ length: p.meta.weeks }, (_, i) => i + 1).map(w => {
-          const light = weekNote(p.program, w)?.startsWith('สัปดาห์ลด') || (p.program === 'physique' && w === 9)
+          const light = weekNote(p.program, w, p.tier)?.startsWith('สัปดาห์ลด') || (p.program === 'physique' && w === 9)
           return (
             <button key={w} onClick={() => selectWeek(w)}
               className={cx('relative flex min-w-14 shrink-0 snap-start flex-col items-center rounded-2xl px-3 py-1.5 ring-1',

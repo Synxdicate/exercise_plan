@@ -3,7 +3,7 @@ import { rehabWaitFrom, type Rehab } from './achilles'
 import { tendonAlarmDates, type TendonLog } from './tendon'
 import type { Readiness } from './readiness'
 import { useEffect, useMemo } from 'react'
-import { programs, variants, withHills, weekKm, weekPlan, type LocationPref, type Mode, type ProgramId } from '../data/programs'
+import { programs, variants, withHills, weekKm, weekPlan, type LocationPref, type Mode, type ProgramId, type Tier } from '../data/programs'
 import { addDays, daysBetween, today, weekStart } from './date'
 import { readStored, setStored, usePersisted } from './storage'
 import { homeUsable, libEx, needsSpotter } from '../data/library'
@@ -124,6 +124,9 @@ export function useProgram() {
   const [raceCutoff, setRaceCutoff] = usePersisted<number | null>('raceCutoff', null)
   // เส้นทางแข่งมีเนิน (เช่น เนินซึมยาว) เพิ่มการซ้อมเนินในแผน (withHills)
   const [raceHills, setRaceHills] = usePersisted('raceHills', false)
+  // ระดับฮาล์ฟ/ฟูล: วิ่งให้จบ (ตารางเดิม) หรือทำเวลา (ปริมาณมากขึ้น Doherty 2020, Fokkema 2020) ค่าแปลก ๆ = วิ่งให้จบ
+  const [tierRaw, setRaceTier] = usePersisted<Tier>('raceTier', 'finish')
+  const tier: Tier = tierRaw === 'time' ? 'time' : 'finish'
   const [easeOff, setEaseOff] = usePersisted<EaseOff | null>('easeOff', null)
   const [readinessLog] = usePersisted<Record<string, Readiness>>('readiness', {})
   // "หายแล้ว" บนป้าย: เก็บวันสิ้นสุดของรอบที่ปิดไว้ (บันทึกปวดใหม่ = รอบใหม่ กลับมาปรับอีก)
@@ -204,7 +207,7 @@ export function useProgram() {
   /** แผนก่อนสลับวัน/ช่วงไม่ไหว: สถานที่ → สลับท่า → เนิน → ไต่ระยะ */
   const sizedWeek = (week: number) => {
     const w = contentWeek(week)
-    const raw = safeLayer('location', () => weekPlan(program, w, i => locationFor(week, i)), () => weekPlan(program, w, () => 'gym'))
+    const raw = safeLayer('location', () => weekPlan(program, w, i => locationFor(week, i), tier), () => weekPlan(program, w, () => 'gym', tier))
     const base = safeLayer('custom', () => applyCustom(raw, program, swaps, extras, solo), () => raw)
     const days = raceHills ? safeLayer('hills', () => withHills(base, program, w), () => base) : base
     const r = rampFor(week)
@@ -213,7 +216,7 @@ export function useProgram() {
 
   const easeIn = (week: number) => !!easeOff && easeOff.from <= addDays(mondayOf(week), 6) && easeOff.to >= mondayOf(week)
   // ทุกคอมโพเนนต์ที่เรียก useProgram ใช้แผนชุดเดียวกัน (การ์ดหน้าหลัก เหรียญ เป้าเดือน คิดแผนหลายสิบสัปดาห์ทุกครั้งที่ render)
-  const planMemo = planCacheFor([program, location, overrides, start, programStart, repeats, raceDate, raceKmOverride, raceHills, easeOff, painUntil, returnUntil, guardSpan, backSpan, rehabSpan, knee, swaps, extras, solo, moves, baseline, weeklyKey, thisMonday, today()])
+  const planMemo = planCacheFor([program, location, overrides, start, programStart, repeats, raceDate, raceKmOverride, raceHills, tier, easeOff, painUntil, returnUntil, guardSpan, backSpan, rehabSpan, knee, swaps, extras, solo, moves, baseline, weeklyKey, thisMonday, today()])
   const planOf = (week: number) => {
     let v = planMemo.get(week)
     if (!v) planMemo.set(week, (v = buildPlan(week)))
@@ -260,7 +263,7 @@ export function useProgram() {
     const o = overrides[slotId(week, i)]
     if (o) return o
     if (location !== 'mix') return location
-    const strengthDays = variants(program, contentWeek(week)).gym.flatMap((d, j) => (d.type === 'strength' ? [j] : []))
+    const strengthDays = variants(program, contentWeek(week), tier).gym.flatMap((d, j) => (d.type === 'strength' ? [j] : []))
     return i === strengthDays.at(-1) ? 'park' : 'gym'
   }
 
@@ -276,6 +279,8 @@ export function useProgram() {
     raceCutoff,
     setRaceCutoff,
     raceHills,
+    tier,
+    setRaceTier,
     setRaceHills,
     setRaceDate,
     currentWeek,
@@ -363,7 +368,7 @@ export function useProgram() {
     // ไต่ระยะหรือช่วงไม่ไหวในสัปดาห์นั้น: ใช้ระยะจากแผนที่แสดงจริง ไม่งั้นการ์ดต่าง ๆ บอกระยะแผนไม่ตรงกัน
     kmTarget: (week = currentWeek) => rampFor(week) || easeIn(week)
       ? Math.round(planOf(week).reduce((s, d) => s + (d.type === 'run' ? d.targetKm ?? 0 : 0), 0) * 10) / 10
-      : weekKm(program, contentWeek(week)),
+      : weekKm(program, contentWeek(week), tier),
     /** ระยะที่วิ่งจริงต่อสัปดาห์ก่อนเริ่มกลางโปรแกรม (0 = ไม่ได้ไต่ระยะ) */
     rampBaseline: rampStart ? baseline : 0,
     /** i = ลำดับวันก่อนสลับวัน (ส่ง day.movedFrom ถ้าวันนั้นถูกสลับมา) */

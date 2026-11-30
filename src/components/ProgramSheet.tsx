@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
-import { locationInfo, programs, type LocationPref, type ProgramId } from '../data/programs'
+import { hasTier, locationInfo, programs, TIER_ENTRY, tierSummary, type LocationPref, type ProgramId, type Tier } from '../data/programs'
 import { useProgram } from '../lib/program'
 import { daysBetween, today } from '../lib/date'
 import { cx } from '../lib/cx'
@@ -9,6 +9,8 @@ import { DateInput, NumberInput } from './Form'
 import { ProgramPicker } from './ProgramPicker'
 import { clearance, useScreening } from '../lib/screening'
 import { useLang, useT } from '../lib/i18n'
+import { useCapacity } from '../lib/useCapacity'
+import { tierReady } from '../lib/programFit'
 
 /** ตั้งค่าเป้าหมาย/วันแข่ง/สถานที่ฝึก เปิดได้จากเมนูโปรไฟล์และการ์ดโปรแกรมในหน้าฝึก */
 export function ProgramSheet({ onClose }: { onClose: () => void }) {
@@ -21,6 +23,10 @@ export function ProgramSheet({ onClose }: { onClose: () => void }) {
   const [date, setDate] = useState(p.raceDate)
   const [km, setKm] = useState(choice === p.program && p.raceKm !== programs[p.program].raceKm ? String(p.raceKm ?? '') : '')
   const [hills, setHills] = useState(p.raceHills)
+  const [tier, setTier] = useState<Tier>(p.tier)
+  const cap = useCapacity()
+  // ทำเวลาได้เมื่อเคยวิ่งยาวถึงระยะสัปดาห์แรกของตารางนั้นแล้ว เลือกไว้แล้วเปลี่ยนเองได้เสมอ
+  const timeOk = tierReady(choice, cap) || (p.tier === 'time' && choice === p.program)
   const [cutoff, setCutoff] = useState(choice === p.program && p.raceCutoff ? String(p.raceCutoff) : '')
   const weeksAway = date ? Math.ceil(daysBetween(today(), date) / 7) : null
 
@@ -32,6 +38,7 @@ export function ProgramSheet({ onClose }: { onClose: () => void }) {
       p.setRaceKm(n > 0 && n !== programs[choice].raceKm ? n : null)
       p.setRaceCutoff(Number(cutoff) > 0 ? Number(cutoff) : null)
       p.setRaceHills(hills)
+      if (hasTier(choice)) p.setRaceTier(tier === 'time' && timeOk ? 'time' : 'finish')
     }
     p.setLocationPref(where)
     onClose()
@@ -57,6 +64,31 @@ export function ProgramSheet({ onClose }: { onClose: () => void }) {
             hint={t(`ไม่ใส่ = ${programs[choice].raceKm} กม. · งานมินิแต่ละงานยาวไม่เท่ากัน`, `Blank = ${programs[choice].raceKm} km · mini races vary in length`)} onChange={setKm} />
           <NumberInput className="mt-2" label={t('เวลาตัดตัว (cutoff)', 'Cutoff time')} unit={t('นาที', 'min')} step={5} value={cutoff} placeholder={t('เช่น 120', 'e.g. 120')}
             hint={t('ไม่บังคับ แอปจะเทียบกับเวลาจบโดยประมาณ', 'Optional — compared with your estimated finish')} onChange={setCutoff} />
+          {hasTier(choice) && (
+            <div className="mt-3">
+              <div className="mb-2 text-sm font-semibold text-muted">{t('เป้าหมาย', 'Goal')}</div>
+              <div className="space-y-2">
+                {(['finish', 'time'] as Tier[]).map(id => {
+                  const locked = id === 'time' && !timeOk
+                  return (
+                    <button key={id} disabled={locked} onClick={() => setTier(id)}
+                      className={cx('flex w-full items-start gap-3 rounded-2xl p-3 text-left ring-2 transition-colors active:scale-[.99] disabled:opacity-60',
+                        tier === id && !locked ? 'bg-accent-soft/50 ring-accent' : 'bg-raised ring-transparent')}>
+                      <Radio on={tier === id && !locked} />
+                      <span className="min-w-0">
+                        <span className="block font-bold">{id === 'finish' ? t('วิ่งให้จบ', 'Finish') : t('ทำเวลา', 'Race for time')}</span>
+                        <span className="block text-sm text-muted">{id === 'finish'
+                          ? (en ? 'The standard plan — right for a first race at this distance' : 'ตารางปกติ เหมาะกับครั้งแรกในระยะนี้')
+                          : (en ? tierSummary[choice]!.en : tierSummary[choice]!.th)}</span>
+                        {locked && <span className="mt-1 block text-xs text-warn">{t(`ต้องเคยวิ่งยาว ${TIER_ENTRY[choice]} กม. ใน 60 วันที่ผ่านมาก่อน`, `Needs a ${TIER_ENTRY[choice]} km long run in the last 60 days first`)}</span>}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="mt-2 text-xs text-muted">{t('งานวิจัยพบว่ายิ่งซ้อมมากและวิ่งยาวไกลขึ้น ยิ่งจบเร็ว แต่ระยะที่เพิ่มต้องค่อย ๆ ไต่ แอปยังจำกัดระยะต่อสัปดาห์ตามที่วิ่งจริงช่วงที่ผ่านมา', 'Research links more volume and longer long runs with faster finishes, but the extra volume must build gradually — the app still caps weekly km by what you have actually been running')}</p>
+            </div>
+          )}
           <label className="mt-3 flex items-start gap-3 rounded-2xl bg-raised p-3">
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-accent" checked={hills} onChange={e => setHills(e.target.checked)} />
             <span>

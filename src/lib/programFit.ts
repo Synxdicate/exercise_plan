@@ -1,7 +1,7 @@
 // โปรแกรมไหนพร้อมแล้ว: ดูจากการวิ่งจริงใน 60 วันล่าสุด (เดิน/เดินสลับวิ่งที่ช้ากว่า 10:00/กม. ไม่นับ)
 // เกณฑ์เริ่มของแต่ละโปรแกรมตรงกับระยะวิ่งยาวสัปดาห์แรกในตาราง ข้ามไปโปรแกรมที่ยังไม่ถึงเกณฑ์เสี่ยงบาดเจ็บที่สุด
 // (มือใหม่เพิ่มระยะเร็วเกินเจ็บบ่อยกว่า — Nielsen 2014)
-import type { ProgramId } from '../data/programs'
+import { TIER_ENTRY, type ProgramId } from '../data/programs'
 import type { Run } from './log'
 import { runsOnly } from './walk'
 import { addDays, today } from './date'
@@ -41,6 +41,12 @@ export function isReady(id: ProgramId, c: Capacity) {
   const n = NEEDS[id]
   if (!n) return true
   return (!n.km || c.longestKm >= n.km * 0.95) && (!n.min || c.longestMin >= n.min * 0.95) && (!n.anyKm || (c.anyKm ?? 0) >= n.anyKm * 0.95)
+}
+
+/** ระดับ "ทำเวลา" ของฮาล์ฟ/ฟูล: เคยวิ่งยาวถึงระยะวิ่งยาวสัปดาห์แรกของตารางทำเวลาแล้ว (เผื่อ 5% เหมือน isReady) */
+export function tierReady(id: ProgramId, c: Capacity) {
+  const km = TIER_ENTRY[id]
+  return km !== undefined && c.longestKm >= km * 0.95
 }
 
 /** เส้นทางหลัก: เริ่มวิ่ง → มินิ (วิ่งสลับเดินได้) → 10K → ฮาล์ฟ → ฟูล */

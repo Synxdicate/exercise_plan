@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { programs, startSessions, variants, weekKm, weekPlan } from '../../data/programs'
+import { programs, startSessions, TIER_ENTRY, variants, weekKm, weekPlan } from '../../data/programs'
 import { weeklySets } from '../../data/muscles'
 
 const race = ['mini', 'five', 'ten', 'half', 'full'] as const
@@ -295,5 +295,42 @@ describe('unknown location from newer synced data', () => {
   it('falls back to the gym plan instead of crashing', () => {
     const days = weekPlan('mini', 3, () => 'pool' as never)
     expect(days.every(d => d.type !== 'strength' || (d.location === 'gym' && d.exercises?.length))).toBe(true)
+  })
+})
+
+describe('race-for-time tier (half/full)', () => {
+  const tiered = ['half', 'full'] as const
+  for (const p of tiered) {
+    const n = programs[p].weeks
+    const km = (w: number) => weekKm(p, w, 'time')
+    it(`${p}: same safety rules as the standard plan`, () => {
+      let peak = 0
+      for (let w = 1; w <= n; w++) {
+        if (peak) expect(km(w) / peak).toBeLessThanOrEqual(1.2)
+        peak = Math.max(peak, km(w))
+        const days = variants(p, w, 'time').gym
+        expect(days.filter(d => d.runKind === 'tempo' || d.runKind === 'interval').length).toBeLessThanOrEqual(1)
+        expect(days.some(d => d.type === 'rest')).toBe(true)
+      }
+      const race = variants(p, n, 'time').gym.at(-1)!
+      expect(race.runKind).toBe('race')
+      expect(km(n - 1)).toBeLessThanOrEqual(peak * 0.8)
+      expect(km(n) - race.targetKm!).toBeLessThanOrEqual(peak * 0.5)
+      // วิ่งแต่ละครั้ง ≤110% ของครั้งที่ยาวที่สุดใน 30 วันก่อน เริ่มจากระยะที่ต้องเคยวิ่งได้ (TIER_ENTRY)
+      const sessions = [{ day: -1, km: TIER_ENTRY[p]!, race: false }]
+      for (let w = 1; w <= n; w++) variants(p, w, 'time').gym.forEach((d, i) => { if (d.type === 'run' && d.targetKm) sessions.push({ day: (w - 1) * 7 + i, km: d.targetKm, race: d.runKind === 'race' }) })
+      for (const s of sessions.slice(1)) if (!s.race) expect(s.km).toBeLessThanOrEqual(Math.max(...sessions.filter(x => x.day < s.day && x.day >= s.day - 30).map(x => x.km)) * 1.1 + 1e-9)
+    })
+    it(`${p}: more volume than the finish plan, reaching the Fokkema 2020 thresholds`, () => {
+      const peak = (t: 'finish' | 'time') => Math.max(...Array.from({ length: n }, (_, i) => weekKm(p, i + 1, t)))
+      const longs = Array.from({ length: n - 1 }, (_, i) => variants(p, i + 1, 'time').gym.find(d => d.runKind === 'long')?.targetKm ?? 0)
+      expect(peak('time')).toBeGreaterThan(peak('finish') * 1.15)
+      if (p === 'half') { expect(peak('time')).toBeGreaterThan(40); expect(Math.max(...longs)).toBeGreaterThanOrEqual(18) }
+      else { expect(peak('time')).toBeGreaterThan(65); expect(longs.filter(k => k >= 32).length).toBeGreaterThanOrEqual(3) }
+    })
+  }
+  it('other programs ignore the tier', () => {
+    expect(weekKm('ten', 5, 'time')).toBe(weekKm('ten', 5))
+    expect(variants('ten', 5, 'time')).toBe(variants('ten', 5))
   })
 })

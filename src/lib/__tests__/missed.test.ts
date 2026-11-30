@@ -68,7 +68,7 @@ describe('day text (English)', () => {
     for (const id of Object.keys(programs) as (keyof typeof programs)[])
       for (let w = 1; w <= programs[id].weeks; w++)
         for (const m of ['gym', 'park'] as const)
-          for (const d of weekPlan(id, w, () => m)) {
+          for (const d of [...weekPlan(id, w, () => m), ...weekPlan(id, w, () => m, 'time')]) {
             expect(titleEn(d.title), d.title).not.toMatch(/[฀-๿]/)
             expect(durationEn(d.duration)).not.toMatch(/[฀-๿]/)
           }

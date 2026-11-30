@@ -11,7 +11,8 @@ describe('English plan content', () => {
     for (const id of Object.keys(programs) as ProgramId[])
       for (let w = 1; w <= programs[id].weeks; w++)
         for (const m of ['gym', 'park', 'home'] as const)
-          for (const d of [...weekPlan(id, w, () => m), ...withHills(weekPlan(id, w, () => m), id, w)]) {
+          for (const tier of ['finish', 'time'] as const)
+          for (const d of [...weekPlan(id, w, () => m, tier), ...withHills(weekPlan(id, w, () => m, tier), id, w)]) {
             if (d.note && thai.test(noteToEn(d.note))) missing.add(d.note)
             for (const e of d.exercises) if (thai.test(cueToEn(e.cue) ?? 'ไทย')) missing.add(e.cue)
           }

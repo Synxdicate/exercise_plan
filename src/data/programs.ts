@@ -9,6 +9,8 @@ export type Mode = 'gym' | 'park' | 'home'
 // แผนเขียนไว้สองแบบ (ยิม/สวน) ที่บ้านแปลงจากแบบสวนใน homeWeek
 type Venue = 'gym' | 'park'
 export type LocationPref = Mode | 'mix'
+/** ระดับโปรแกรมฮาล์ฟ/ฟูล: finish = วิ่งให้จบ (ตารางเดิม), time = ทำเวลา (ปริมาณ/วิ่งยาวมากขึ้น) */
+export type Tier = 'finish' | 'time'
 
 // ongoing = ไม่มีวันจบ วนรอบตามสัปดาห์ในปฏิทิน (weeks = ความยาวรอบ)
 export const programs: Record<ProgramId, { name: string; short: string; weeks: number; raceKm?: number; ongoing?: boolean; summary: string }> = {
@@ -113,6 +115,59 @@ const fullWeeks: RunWeek[] = [
   { easyA: 5, q: strides(5), easyB: 3, long: 42.2, note: 'สัปดาห์แข่ง! กินคาร์บ 8–10 ก./กก. 1–2 วันก่อนแข่ง' },
 ]
 
+// ---------- ระดับ "ทำเวลา" (ฮาล์ฟ/ฟูล) ----------
+// เวลาจบสัมพันธ์กับปริมาณซ้อม: ระยะต่อสัปดาห์ วิ่งยาวที่สุด และจำนวนครั้งที่วิ่ง ≥32 กม. (Doherty 2020 meta-analysis)
+// ฮาล์ฟ: ซ้อม >32 กม./สัปดาห์ และวิ่งยาว >21 กม. จบเร็วกว่า ฟูล: <40 กม./สัปดาห์ หรือวิ่งยาว <25 กม. จบช้ากว่า >65 กม. เร็วกว่า (Fokkema 2020)
+// วันหนักเป็น tempo / interval ช่วงสั้น ที่เหลือวิ่งเบา (Casado 2021, Muñoz 2014) ยังคุมเพิ่มทีละ ≤20% และวิ่งยาว ≤110% เหมือนตารางเดิม
+// เริ่มได้เมื่อเคยวิ่งยาวถึงระยะสัปดาห์แรกแล้ว (TIER_ENTRY)
+const halfTimeWeeks: RunWeek[] = [
+  { easyA: 5, q: fartlek(6), easyB: 5, long: 10 },
+  { easyA: 5, q: tempo(6, '2×8'), easyB: 5, long: 11 },
+  { easyA: 6, q: reps(7, '6 × 800 ม. / จ็อก 2 นาที'), easyB: 5, long: 12 },
+  { easyA: 4, q: strides(5), easyB: 4, long: 9, note: 'สัปดาห์ลดปริมาณ ให้ร่างกายปรับตัว' },
+  { easyA: 6, q: tempo(7, '20'), easyB: 6, long: 13 },
+  { easyA: 6, q: reps(8, '5 × 1 กม. / จ็อก 2 นาที'), easyB: 6, long: 14 },
+  { easyA: 7, q: pace(8, '2 × 3 กม.', 'เพซฮาล์ฟ'), easyB: 6, long: 15 },
+  { easyA: 5, q: strides(6), easyB: 5, long: 11, note: 'สัปดาห์ลดปริมาณ' },
+  { easyA: 7, q: tempo(9, '25'), easyB: 7, long: 16 },
+  { easyA: 7, q: reps(9, '6 × 1 กม. / จ็อก 2 นาที'), easyB: 7, long: 17 },
+  { easyA: 8, q: pace(10, '3 × 3 กม.', 'เพซฮาล์ฟ'), easyB: 7, long: 18 },
+  { easyA: 6, q: strides(6), easyB: 5, long: 13, note: 'สัปดาห์ลดปริมาณ' },
+  { easyA: 8, q: tempo(10, '30'), easyB: 7, long: 19 },
+  { easyA: 8, q: pace(10, '2 × 5 กม.', 'เพซฮาล์ฟ'), easyB: 7, long: 20, note: 'สัปดาห์พีค ระยะยาวที่สุดของโปรแกรม' },
+  { easyA: 6, q: pace(7, '2 × 2 กม.', 'เพซฮาล์ฟ'), easyB: 5, long: 13, note: 'Taper: ลดระยะ คงความเร็วไว้' },
+  { easyA: 4, q: strides(4), easyB: 3, long: 21.1, note: 'สัปดาห์แข่ง! นอนให้พอ กินคาร์บเพิ่ม 1–2 วันก่อนแข่ง' },
+]
+
+const fullTimeWeeks: RunWeek[] = [
+  { easyA: 8, q: tempo(10, '20'), easyB: 7, long: 20 },
+  { easyA: 8, q: reps(10, '6 × 800 ม. / จ็อก 2 นาที'), easyB: 8, long: 21.5 },
+  { easyA: 9, q: pace(11, '8 กม.', 'เพซมาราธอน'), easyB: 8, long: 23 },
+  { easyA: 7, q: strides(8), easyB: 6, long: 18, note: 'สัปดาห์ลดปริมาณ' },
+  { easyA: 9, q: tempo(12, '25'), easyB: 9, long: 25 },
+  { easyA: 10, q: reps(12, '5 × 1 กม. / จ็อก 2 นาที'), easyB: 9, long: 27 },
+  { easyA: 10, q: pace(13, '10 กม.', 'เพซมาราธอน'), easyB: 10, long: 29 },
+  { easyA: 8, q: strides(8), easyB: 7, long: 22, note: 'สัปดาห์ลดปริมาณ' },
+  { easyA: 11, q: tempo(13, '30'), easyB: 10, long: 31 },
+  { easyA: 11, q: pace(14, '12 กม.', 'เพซมาราธอน'), easyB: 10, long: 32 },
+  { easyA: 11, q: reps(14, '6 × 1 กม. / จ็อก 2 นาที'), easyB: 10, long: 33 },
+  { easyA: 8, q: strides(8), easyB: 7, long: 24, note: 'สัปดาห์ลดปริมาณ' },
+  { easyA: 11, q: tempo(14, '35'), easyB: 11, long: 32 },
+  { easyA: 12, q: pace(15, '14 กม.', 'เพซมาราธอน'), easyB: 10, long: 28 },
+  { easyA: 12, q: reps(14, '6 × 1 กม. / จ็อก 2 นาที'), easyB: 10, long: 34, note: 'สัปดาห์พีค ซ้อมกินเจล/น้ำระหว่างวิ่งยาว' },
+  { easyA: 8, q: pace(11, '10 กม.', 'เพซมาราธอน'), easyB: 8, long: 24, note: 'Taper เริ่ม: ลดปริมาณ ~20%' },
+  { easyA: 7, q: pace(9, '5 กม.', 'เพซมาราธอน'), easyB: 6, long: 16, note: 'Taper: ลดปริมาณ ~40%' },
+  { easyA: 5, q: strides(5), easyB: 3, long: 42.2, note: 'สัปดาห์แข่ง! กินคาร์บ 8–10 ก./กก. 1–2 วันก่อนแข่ง' },
+]
+
+/** โปรแกรมที่มีระดับ "ทำเวลา" และวิ่งยาวที่ต้องเคยทำได้ก่อนเลือก (= วิ่งยาวสัปดาห์แรกของตารางทำเวลา) */
+export const TIER_ENTRY: Partial<Record<ProgramId, number>> = { half: 10, full: 20 }
+export const hasTier = (p: ProgramId) => p in TIER_ENTRY
+export const tierSummary: Partial<Record<ProgramId, { th: string; en: string }>> = {
+  half: { th: 'วิ่ง 4 วัน (~26 → 45 กม./สัปดาห์) วิ่งยาวถึง 20 กม.', en: 'Run 4 days (~26 → 45 km/week), long runs up to 20 km' },
+  full: { th: 'วิ่ง 4 วัน (~45 → 70 กม./สัปดาห์) วิ่งยาว ≥32 กม. 4 ครั้ง', en: 'Run 4 days (~45 → 70 km/week), four long runs of 32 km or more' },
+}
+
 // วิ่งนานเกิน ~75–90 นาที ควรเติมคาร์บระหว่างวิ่ง 30–60 ก./ชม. (ACSM 2016, Jeukendrup 2014)
 // มือใหม่วิ่งมินิราว 1.5–2 ชม. วิ่งยาวช่วงท้าย (~70–85 นาที) ใช้ซ้อมดื่ม/กินแบบวันแข่ง (Jeukendrup 2017: ลำไส้ฝึกได้)
 const gutNote = 'ซ้อมดื่มน้ำ/เกลือแร่ (และเจล ถ้าจะใช้วันแข่ง) ระหว่างวิ่งยาวนี้ แบบเดียวกับที่จะทำวันแข่ง ท้องปรับตัวได้ด้วยการซ้อม วันแข่งไม่ใช้ของใหม่'
@@ -215,9 +270,11 @@ const nordic = ex('Nordic Curl', 'นอร์ดิกเคิร์ล (ใ�
 const strengthNote = 'เหลือแรง 2–3 ครั้งทุกเซ็ต ไม่เล่นจนหมดแรง เพื่อไม่ให้ขาล้าก่อนวันวิ่งคุณภาพ'
 
 const tables: Record<RunProgram, RunWeek[]> = { base: baseWeeks, five: fiveWeeks, ten: tenWeeks, half: halfWeeks, full: fullWeeks }
+const timeTables: Partial<Record<RunProgram, RunWeek[]>> = { half: halfTimeWeeks, full: fullTimeWeeks }
+const tableOf = (program: RunProgram, tier: Tier) => (tier === 'time' && timeTables[program]) || tables[program]
 
-function raceWeek(program: RunProgram, mode: Venue, week: number): Day[] {
-  const table = tables[program]
+function raceWeek(program: RunProgram, mode: Venue, week: number, tier: Tier): Day[] {
+  const table = tableOf(program, tier)
   const w = table[Math.min(Math.max(week, 1), table.length) - 1]
   const last = !!programs[program].raceKm && week === table.length
   const taper = last || (w.note?.startsWith('Taper') ?? false)
@@ -414,19 +471,20 @@ function strengthWeek(mode: Venue, week: number): Day[] {
 // ผลเหมือนเดิมเสมอสำหรับ (โปรแกรม, สัปดาห์) จึงเก็บไว้ใช้ซ้ำ: ทุกการ์ดเรียก plan() หลายสัปดาห์ทุกครั้งที่ render
 // (โหมดผสมเรียก 7 ครั้งต่อสัปดาห์) เคยเป็นงานหลักตอนสลับแท็บ ห้ามแก้ array/object ที่ได้ไปในที่ (ทุกชั้นของ plan() สร้างของใหม่)
 const variantCache = new Map<string, Record<Mode, Day[]>>()
-export function variants(program: ProgramId, week: number): Record<Mode, Day[]> {
-  const k = `${program}|${week}`
+export function variants(program: ProgramId, week: number, tier: Tier = 'finish'): Record<Mode, Day[]> {
+  const t: Tier = tier === 'time' && hasTier(program) ? 'time' : 'finish'
+  const k = `${program}|${week}|${t}`
   let v = variantCache.get(k)
-  if (!v) variantCache.set(k, (v = buildVariants(program, week)))
+  if (!v) variantCache.set(k, (v = buildVariants(program, week, t)))
   return v
 }
 
-function buildVariants(program: ProgramId, week: number): Record<Mode, Day[]> {
+function buildVariants(program: ProgramId, week: number, tier: Tier): Record<Mode, Day[]> {
   const v = program === 'physique' ? { gym: gymWeek, park: parkWeek }
     : program === 'strength' ? { gym: strengthWeek('gym', week), park: strengthWeek('park', week) }
     : program === 'start' ? { gym: startWeek('gym', week), park: startWeek('park', week) }
     : program === 'mini' ? { gym: miniWeek('gym', week), park: miniWeek('park', week) }
-    : { gym: raceWeek(program, 'gym', week), park: raceWeek(program, 'park', week) }
+    : { gym: raceWeek(program, 'gym', week, tier), park: raceWeek(program, 'park', week, tier) }
   const dh = downhillWeek(program, week)
   const out = dh ? { gym: withDownhill(v.gym), park: withDownhill(v.park) } : v
   return { ...out, home: homeWeek(out.park) }
@@ -486,8 +544,8 @@ function homeWeek(days: Day[]): Day[] {
 }
 
 // เลือกยิม/สวนทีละวัน (i = 0 จันทร์ … 6 อาทิตย์)
-export function weekPlan(program: ProgramId, week: number, pick: (i: number) => Mode): Day[] {
-  const v = variants(program, week)
+export function weekPlan(program: ProgramId, week: number, pick: (i: number) => Mode, tier: Tier = 'finish'): Day[] {
+  const v = variants(program, week, tier)
   return v.gym.map((g, i) => {
     if (g.type !== 'strength') return g
     // สถานที่ที่แอปไม่รู้จัก (ข้อมูลซิงก์จากเวอร์ชันใหม่กว่า) → ยิม แทนที่จะพังทั้งแอป
@@ -498,10 +556,10 @@ export function weekPlan(program: ProgramId, week: number, pick: (i: number) => 
 }
 
 // ระยะวิ่งเป้าหมายของสัปดาห์
-export function weekKm(program: ProgramId, week: number) {
+export function weekKm(program: ProgramId, week: number, tier: Tier = 'finish') {
   if (program === 'physique') return week <= 4 ? 13 : week === 9 ? 8 : 16
   if (program === 'strength') return 0
-  return Math.round(variants(program, week).gym.reduce((s, d) => s + (d.targetKm ?? 0), 0))
+  return Math.round(variants(program, week, tier).gym.reduce((s, d) => s + (d.targetKm ?? 0), 0))
 }
 
 export const programLength = (id: ProgramId) => (programs[id].ongoing ? `วนรอบ ${programs[id].weeks} สัปดาห์` : `${programs[id].weeks} สัปดาห์`)
@@ -513,10 +571,10 @@ export const locationInfo: Record<LocationPref, { label: string; text: string; l
   park: { label: 'สวนทุกวัน', text: 'ฟรี ใกล้บ้าน ดีมากสำหรับดึงข้อ/ดิป/วิดพื้น แต่ขาเพิ่มความหนักยาก ใช้ท่าขาเดียวและจังหวะลงช้าแทน', labelEn: 'Park every day', textEn: 'Free and close by — great for pull-ups/dips/push-ups, but legs are hard to load; use single-leg moves and slow lowering' },
 }
 
-export const weekNote = (program: ProgramId, week: number) =>
+export const weekNote = (program: ProgramId, week: number, tier: Tier = 'finish') =>
   program === 'strength' ? (week === 4 ? STRENGTH_DELOAD : undefined)
     : program === 'start' ? startWeeks[week - 1]?.note
     : program === 'mini' ? miniWeeks[week - 1]?.note
-    : program !== 'physique' ? tables[program][(week - 1) % tables[program].length]?.note
+    : program !== 'physique' ? tableOf(program, tier)[(week - 1) % tableOf(program, tier).length]?.note
       : week === 9 ? 'สัปดาห์ Deload: ทำทุกท่าครึ่งหนึ่งของจำนวนเซ็ต น้ำหนักเท่าเดิม วิ่งเบาอย่างเดียว' : undefined
 
